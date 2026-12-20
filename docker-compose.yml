@@ -26,7 +26,6 @@ services:
       AETHER_STORAGE_PATH: /data/uploads
       AETHER_VOICE_MODEL_PATH: /data/voice-models
       AETHER_PASSKEY_ORIGIN: ${AETHER_DOCKER_FRONTEND_ORIGIN:-http://localhost:3000}
-    command: ["/bin/sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     volumes:
       - aether_storage:/data/uploads
       - aether_voice_models:/data/voice-models

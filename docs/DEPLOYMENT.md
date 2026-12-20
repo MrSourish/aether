@@ -25,7 +25,7 @@ Both services send `X-Robots-Tag: noindex, nofollow`. The frontend also includes
 
 Set `AETHER_ADMIN_USERNAME` and `AETHER_ADMIN_PASSWORD` in the backend environment before deploying a fresh database. In Easypanel, use **aether-api → Environment**. Choose an unused username of 3 to 48 letters, numbers, periods, underscores, or hyphens that starts with a letter or number. Use a unique password of at least 15 characters and at most 72 UTF-8 bytes. In production, set a unique random `AETHER_SECRET_KEY` of at least 32 bytes and `AETHER_DEBUG=false`.
 
-Run `alembic upgrade head` before starting the backend. Startup creates the admin only when the database has no active administrator and stores the password as a hash. Once you verify sign-in, remove the two bootstrap values from the environment and redeploy. Changing them later does not reset an existing admin password.
+The backend image runs `alembic upgrade head` before starting the API. Leave Easypanel's command override empty to use that startup sequence. When running the backend outside a container, apply the migration before starting Uvicorn. Startup creates the admin only when the database has no active administrator and stores the password as a hash. Once you verify sign-in, remove the two bootstrap values from the environment and redeploy. Changing them later does not reset an existing admin password.
 
 Sign in with your username and password. Open **Control → Settings and passkeys → User accounts** to create or disable regular accounts. Public signup has been removed. Accounts with the former `owner` role become regular users and keep their data.
 
