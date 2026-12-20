@@ -1,0 +1,59 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aether}
+      POSTGRES_USER: ${POSTGRES_USER:-aether}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+    volumes:
+      - aether_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-aether}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-aether}
+      AETHER_STORAGE_PATH: /data/uploads
+      AETHER_VOICE_MODEL_PATH: /data/voice-models
+      AETHER_PASSKEY_ORIGIN: ${AETHER_DOCKER_FRONTEND_ORIGIN:-http://localhost:3000}
+    command: ["/bin/sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    volumes:
+      - aether_storage:/data/uploads
+      - aether_voice_models:/data/voice-models
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, sys; from urllib.request import urlopen; sys.exit(json.load(urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4))['data']['database'] != 'connected')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AETHER_DOCKER_PORT:-3000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  aether_pgdata:
+    driver: local
+  aether_storage:
+    driver: local
+  aether_voice_models:
+    driver: local
