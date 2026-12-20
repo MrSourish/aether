@@ -28,11 +28,11 @@ async def test_database_connection_and_crud(db_session: AsyncSession) -> None:
 
     repo = UserRepository(db_session)
     user = await repo.create_user(
-        email="crud@aether.local",
+        username="crud",
         hashed_password="hashed-value",
         full_name="CRUD User",
     )
-    fetched = await repo.get_by_email("crud@aether.local")
+    fetched = await repo.get_by_username("crud")
     assert fetched is not None
     assert fetched.id == user.id
     assert fetched.full_name == "CRUD User"
@@ -47,17 +47,17 @@ async def test_auth_lifecycle_and_permissions(client: AetherTestClient) -> None:
     # Register
     reg_res = await client.seed_user(
         json={
-            "email": "owner@aether.dev",
+            "username": "owner",
             "password": "strong-password-123",
             "full_name": "AETHER Owner",
         },
     )
-    assert reg_res.email == "owner@aether.dev"
+    assert reg_res.username == "owner"
 
     # Login
     login_res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "owner@aether.dev", "password": "strong-password-123"},
+        json={"username": "owner", "password": "strong-password-123"},
     )
     assert login_res.status_code == 200
     token = login_res.json()["data"]["access_token"]
@@ -82,7 +82,7 @@ async def test_auth_lifecycle_and_permissions(client: AetherTestClient) -> None:
 async def test_standardized_error_handling(client: AetherTestClient) -> None:
     res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "not-an-email", "password": ""},
+        json={"username": "bad@username", "password": ""},
     )
     assert res.status_code == 422
     payload = res.json()

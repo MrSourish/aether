@@ -5,11 +5,11 @@ from conftest import AetherTestClient
 @pytest.mark.asyncio
 async def test_ppife_end_to_end_workflows(client: AetherTestClient) -> None:
     await client.seed_user(
-        json={"email": "ppife@aether.dev", "password": "strong-password-123", "full_name": "PPIFE Owner"},
+        json={"username": "ppife", "password": "strong-password-123", "full_name": "PPIFE Owner"},
     )
     login_res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "ppife@aether.dev", "password": "strong-password-123"},
+        json={"username": "ppife", "password": "strong-password-123"},
     )
     headers = {"Authorization": f"Bearer {login_res.json()['data']['access_token']}"}
 

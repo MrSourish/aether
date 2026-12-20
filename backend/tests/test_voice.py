@@ -5,11 +5,11 @@ from conftest import AetherTestClient
 @pytest.mark.asyncio
 async def test_avie_voice_registry_upgrade_and_rollback(client: AetherTestClient) -> None:
     await client.seed_user(
-        json={"email": "voice@aether.dev", "password": "strong-password-123", "full_name": "Voice Owner"},
+        json={"username": "voice", "password": "strong-password-123", "full_name": "Voice Owner"},
     )
     login_res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "voice@aether.dev", "password": "strong-password-123"},
+        json={"username": "voice", "password": "strong-password-123"},
     )
     headers = {"Authorization": f"Bearer {login_res.json()['data']['access_token']}"}
 

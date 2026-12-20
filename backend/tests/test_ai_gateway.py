@@ -73,11 +73,11 @@ async def test_gateway_rejects_malformed_structured_output() -> None:
 @pytest.mark.asyncio
 async def test_ai_gateway_api_endpoints(client: AetherTestClient) -> None:
     await client.seed_user(
-        json={"email": "ai@aether.dev", "password": "strong-password-123", "full_name": "AI Owner"},
+        json={"username": "ai-user", "password": "strong-password-123", "full_name": "AI Owner"},
     )
     login_res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "ai@aether.dev", "password": "strong-password-123"},
+        json={"username": "ai-user", "password": "strong-password-123"},
     )
     headers = {"Authorization": f"Bearer {login_res.json()['data']['access_token']}"}
 

@@ -5,11 +5,11 @@ from conftest import AetherTestClient
 @pytest.mark.asyncio
 async def test_nlsa_commands_approvals_rollback_and_devices(client: AetherTestClient) -> None:
     await client.seed_user(
-        json={"email": "nlsa@aether.dev", "password": "strong-password-123", "full_name": "NLSA Owner"},
+        json={"username": "nlsa", "password": "strong-password-123", "full_name": "NLSA Owner"},
     )
     login_res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "nlsa@aether.dev", "password": "strong-password-123"},
+        json={"username": "nlsa", "password": "strong-password-123"},
     )
     headers = {"Authorization": f"Bearer {login_res.json()['data']['access_token']}"}
 

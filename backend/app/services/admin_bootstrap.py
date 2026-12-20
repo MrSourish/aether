@@ -1,4 +1,4 @@
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -19,17 +19,17 @@ async def bootstrap_admin(session: AsyncSession, config: Settings) -> User | Non
     if existing_admin:
         return None
 
-    email = config.AETHER_ADMIN_EMAIL
+    username = config.AETHER_ADMIN_USERNAME
     password = config.AETHER_ADMIN_PASSWORD
-    if not email or not password:
-        raise RuntimeError("No active administrator. Set AETHER_ADMIN_EMAIL and AETHER_ADMIN_PASSWORD.")
+    if not username or not password:
+        raise RuntimeError("No active administrator. Set AETHER_ADMIN_USERNAME and AETHER_ADMIN_PASSWORD.")
 
-    existing_account = await session.scalar(select(User.id).where(func.lower(User.email) == email.lower()).limit(1))
-    if existing_account:
-        raise RuntimeError("The bootstrap admin email belongs to an existing account. Choose an unused email.")
+    repo = UserRepository(session)
+    if await repo.get_by_username(username):
+        raise RuntimeError("The bootstrap admin username belongs to an existing account. Choose an unused username.")
 
-    user = await UserRepository(session).create_user(
-        email=email,
+    user = await repo.create_user(
+        username=username,
         hashed_password=await run_in_threadpool(hash_password, password.get_secret_value()),
         full_name="Administrator",
         role="admin",

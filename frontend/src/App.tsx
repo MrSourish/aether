@@ -36,7 +36,7 @@ export function App() {
   const [section, setSection] = useState<NavSectionId>("home");
   const [voiceLang, setVoiceLang] = useState<"en-US" | "hi-IN">("en-US");
   const [voiceGender, setVoiceGender] = useState<"male" | "female">("male");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
@@ -44,7 +44,7 @@ export function App() {
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
-    await startSession(() => api.login(email, password));
+    await startSession(() => api.login(username, password));
   }
 
   async function startSession(signIn: () => Promise<{ access_token: string }>) {
@@ -78,13 +78,15 @@ export function App() {
           <p className="a-muted">Sign in to your workspace</p>
           <form onSubmit={handleLogin} className="a-stack">
             <input
-              type="email"
+              type="text"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email"
-              aria-label="Email"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Username"
+              aria-label="Username"
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               className="a-field"
             />
             <input

@@ -3,8 +3,8 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, EmailStr, Field, SecretStr, StringConstraints
-from sqlalchemy import delete, func, select, update
+from pydantic import BaseModel, Field, SecretStr, StringConstraints
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -17,7 +17,7 @@ from app.models.entities import User, UserSession
 from app.models.platform import GuestDataRecord, GuestSession
 from app.repositories.audit_repo import AuditRepository
 from app.repositories.user_repo import UserRepository
-from app.schemas.auth import UserResponse
+from app.schemas.auth import Username, UserResponse
 from app.schemas.common import APIResponse, ResponseMeta
 
 router = APIRouter(tags=["admin-guest-biometrics"])
@@ -26,9 +26,9 @@ Database = Annotated[AsyncSession, Depends(get_db)]
 
 
 class AdminCreateUserRequest(BaseModel):
-    email: EmailStr
+    username: Username
     password: SecretStr = Field(min_length=15, max_length=72)
-    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] = ""
     role: Literal["user"] = "user"
 
 
@@ -57,15 +57,17 @@ async def admin_create_user(
     db: Database,
 ) -> APIResponse[UserResponse]:
     repo = UserRepository(db)
-    email = payload.email.lower()
-    if await db.scalar(select(User.id).where(func.lower(User.email) == email).limit(1)):
-        raise AetherError("EMAIL_EXISTS", "An account with this email already exists", status_code=409)
+    if await repo.get_by_username(payload.username):
+        raise AetherError("USERNAME_EXISTS", "An account with this username already exists", status_code=409)
     hashed = await run_in_threadpool(hash_password, payload.password.get_secret_value())
     try:
         async with db.begin_nested():
-            user = await repo.create_user(email=email, hashed_password=hashed, full_name=payload.full_name)
+            user = await repo.create_user(
+                username=payload.username, hashed_password=hashed,
+                full_name=payload.full_name or payload.username,
+            )
     except IntegrityError as error:
-        raise AetherError("EMAIL_EXISTS", "An account with this email already exists", 409) from error
+        raise AetherError("USERNAME_EXISTS", "An account with this username already exists", 409) from error
     await AuditRepository(db).record(
         action="auth.admin_create_user", resource_type="user", resource_id=str(user.id), actor_id=admin.id,
     )

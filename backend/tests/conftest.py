@@ -21,7 +21,7 @@ class AetherTestClient(AsyncClient):
 
     async def seed_user(self, *, json: dict[str, str], role: str = "admin") -> User:
         return await UserRepository(self.db).create_user(
-            email=json["email"], hashed_password=hash_password(json["password"]),
+            username=json["username"], hashed_password=hash_password(json["password"]),
             full_name=json["full_name"], role=role,
         )
 

@@ -1,8 +1,10 @@
 from functools import lru_cache
 from uuid import UUID
 
-from pydantic import EmailStr, Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.schemas.auth import Username
 
 
 class Settings(BaseSettings):
@@ -29,7 +31,7 @@ class Settings(BaseSettings):
     AETHER_ALLOWED_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
     AETHER_PASSKEY_ORIGIN: str = "http://localhost:5173"
     AETHER_RATE_LIMIT_PER_MINUTE: int = 60
-    AETHER_ADMIN_EMAIL: EmailStr | None = None
+    AETHER_ADMIN_USERNAME: Username | None = None
     AETHER_ADMIN_PASSWORD: SecretStr | None = None
 
     # Database
@@ -64,8 +66,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security_settings(self) -> "Settings":
-        if bool(self.AETHER_ADMIN_EMAIL) != bool(self.AETHER_ADMIN_PASSWORD):
-            raise ValueError("Set both AETHER_ADMIN_EMAIL and AETHER_ADMIN_PASSWORD together.")
+        if bool(self.AETHER_ADMIN_USERNAME) != bool(self.AETHER_ADMIN_PASSWORD):
+            raise ValueError("Set both AETHER_ADMIN_USERNAME and AETHER_ADMIN_PASSWORD together.")
         if self.AETHER_ADMIN_PASSWORD:
             password = self.AETHER_ADMIN_PASSWORD.get_secret_value()
             if len(password) < 15 or len(password.encode("utf-8")) > 72:

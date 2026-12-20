@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { HudPanel } from "./HudPanel";
 
-type User = { id: string; email: string; full_name: string; role: string; is_active: boolean };
+type User = { id: string; username: string; full_name: string; role: string; is_active: boolean };
 
 export function AdminUsers() {
   const [users, setUsers] = useState<User[]>([]);
@@ -50,15 +50,15 @@ export function AdminUsers() {
   return <HudPanel title="User accounts">
     <div className="a-stack">
       <form className="a-stack tool-form" onSubmit={create}>
-        <label>Full name<input className="a-field" name="full_name" maxLength={255} required /></label>
-        <label>Email<input className="a-field" name="email" type="email" autoComplete="off" maxLength={254} required /></label>
+        <label>Username<input className="a-field" name="username" autoComplete="off" autoCapitalize="none"
+          spellCheck={false} minLength={3} maxLength={48} required /></label>
         <label>Password<input className="a-field" name="password" type="password" autoComplete="new-password" minLength={15} maxLength={72} required /></label>
         <p className="a-muted">Use at least 15 characters.</p>
         <button type="submit" className="a-button" disabled={busy}>Create user</button>
       </form>
       {error && <p className="a-error" role="alert">{error}</p>}
       {users.map((user) => <div className="a-actions justify-between" key={user.id}>
-        <div><strong>{user.full_name}</strong><p className="a-muted">{user.email} · {user.role} · {user.is_active ? "Active" : "Disabled"}</p></div>
+        <div><strong>{user.username}</strong><p className="a-muted">{user.role} · {user.is_active ? "Active" : "Disabled"}</p></div>
         {user.role !== "admin" && <button type="button" className="a-button" disabled={busy} onClick={() => void toggle(user)}>
           {user.is_active ? "Disable" : "Enable"}
         </button>}

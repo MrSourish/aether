@@ -19,15 +19,15 @@ class AuthService:
         self.audit = AuditRepository(session)
 
     async def login(self, payload: UserLoginRequest, ip_address: str | None = None) -> TokenResponse:
-        user = await self.users.get_by_email(payload.email)
+        user = await self.users.get_by_username(payload.username)
         if not user or not user.is_active or not await run_in_threadpool(verify_password, payload.password, user.hashed_password):
             await self.audit.record(
                 action="auth.login_failed",
                 resource_type="user",
                 ip_address=ip_address,
-                details={"email": payload.email},
+                details={"username": payload.username},
             )
-            raise AetherError("INVALID_CREDENTIALS", "Invalid email or password", status_code=401)
+            raise AetherError("INVALID_CREDENTIALS", "Invalid username or password", status_code=401)
 
         user.last_login_at = datetime.now(UTC)
         token, jti, expires_at = create_access_token(subject=str(user.id), role=user.role)

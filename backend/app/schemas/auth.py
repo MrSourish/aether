@@ -1,11 +1,17 @@
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+Username = Annotated[str, StringConstraints(
+    strip_whitespace=True, to_lower=True, min_length=3, max_length=48,
+    pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$",
+)]
 
 
 class UserLoginRequest(BaseModel):
-    email: EmailStr
+    username: Username
     password: str = Field(min_length=1, max_length=128)
 
 
@@ -19,7 +25,7 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    email: str
+    username: str
     full_name: str
     role: str
     is_active: bool

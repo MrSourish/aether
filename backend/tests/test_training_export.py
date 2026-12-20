@@ -9,11 +9,11 @@ from conftest import AetherTestClient
 @pytest.mark.asyncio
 async def test_training_export_bundle_and_download(client: AetherTestClient) -> None:
     await client.seed_user(
-        json={"email": "train@aether.dev", "password": "strong-password-123", "full_name": "Train Owner"},
+        json={"username": "train", "password": "strong-password-123", "full_name": "Train Owner"},
     )
     login_res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "train@aether.dev", "password": "strong-password-123"},
+        json={"username": "train", "password": "strong-password-123"},
     )
     headers = {"Authorization": f"Bearer {login_res.json()['data']['access_token']}"}
 

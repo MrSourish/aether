@@ -5,14 +5,14 @@ from conftest import AetherTestClient
 async def _auth_headers(client: AetherTestClient) -> dict[str, str]:
     await client.seed_user(
         json={
-            "email": "mem@aether.dev",
+            "username": "mem",
             "password": "strong-password-123",
             "full_name": "Memory Owner",
         },
     )
     login_res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "mem@aether.dev", "password": "strong-password-123"},
+        json={"username": "mem", "password": "strong-password-123"},
     )
     token = login_res.json()["data"]["access_token"]
     return {"Authorization": f"Bearer {token}"}

@@ -8,11 +8,11 @@ from conftest import AetherTestClient
 
 async def _auth_headers(client: AetherTestClient) -> dict[str, str]:
     await client.seed_user(
-        json={"email": "imp@aether.dev", "password": "strong-password-123", "full_name": "Import Owner"},
+        json={"username": "imp", "password": "strong-password-123", "full_name": "Import Owner"},
     )
     login_res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "imp@aether.dev", "password": "strong-password-123"},
+        json={"username": "imp", "password": "strong-password-123"},
     )
     return {"Authorization": f"Bearer {login_res.json()['data']['access_token']}"}
 

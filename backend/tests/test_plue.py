@@ -5,11 +5,11 @@ from conftest import AetherTestClient
 @pytest.mark.asyncio
 async def test_plue_end_to_end_learning_cycle(client: AetherTestClient) -> None:
     await client.seed_user(
-        json={"email": "plue@aether.dev", "password": "strong-password-123", "full_name": "PLUE Owner"},
+        json={"username": "plue", "password": "strong-password-123", "full_name": "PLUE Owner"},
     )
     login_res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "plue@aether.dev", "password": "strong-password-123"},
+        json={"username": "plue", "password": "strong-password-123"},
     )
     headers = {"Authorization": f"Bearer {login_res.json()['data']['access_token']}"}
 

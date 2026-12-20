@@ -41,9 +41,9 @@ jobs:
       - name: Start the Compose stack
         run: |
           cp .env.example .env
-          export AETHER_ADMIN_EMAIL=compose-admin@example.com
+          export AETHER_ADMIN_USERNAME=compose-admin
           export AETHER_ADMIN_PASSWORD="$(openssl rand -hex 24)"
-          printf '%s=%s\n' AETHER_ADMIN_EMAIL "$AETHER_ADMIN_EMAIL" AETHER_ADMIN_PASSWORD "$AETHER_ADMIN_PASSWORD" >> .env
+          printf '%s=%s\n' AETHER_ADMIN_USERNAME "$AETHER_ADMIN_USERNAME" AETHER_ADMIN_PASSWORD "$AETHER_ADMIN_PASSWORD" >> .env
           docker compose up --build -d --wait --wait-timeout 120
       - name: Check the app and local speech over the frontend origin
         run: |
@@ -68,7 +68,7 @@ jobs:
               assert b'<title>' in response.read()
           assert request('/health')['database'] == 'connected'
           secrets = dict(line.split('=', 1) for line in Path('.env').read_text().splitlines() if line.startswith('AETHER_ADMIN_'))
-          account = {'email': secrets['AETHER_ADMIN_EMAIL'], 'password': secrets['AETHER_ADMIN_PASSWORD']}
+          account = {'username': secrets['AETHER_ADMIN_USERNAME'], 'password': secrets['AETHER_ADMIN_PASSWORD']}
           try:
               request('/auth/register', {**account, 'full_name': 'Compose test'})
           except HTTPError as error:

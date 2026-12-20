@@ -60,10 +60,10 @@ class AetherApiClient {
     return this.request<{ service: string; environment: string; database: string }>("/health");
   }
 
-  login(email: string, password: string) {
+  login(username: string, password: string) {
     return this.request<{ access_token: string }>("/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ username, password }),
     });
   }
 

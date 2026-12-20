@@ -7,11 +7,11 @@ from conftest import AetherTestClient
 @pytest.mark.asyncio
 async def test_adle_domain_learning_and_freshness(client: AetherTestClient) -> None:
     await client.seed_user(
-        json={"email": "adle@aether.dev", "password": "strong-password-123", "full_name": "ADLE Owner"},
+        json={"username": "adle", "password": "strong-password-123", "full_name": "ADLE Owner"},
     )
     login_res = await client.post(
         "/api/v1/auth/login",
-        json={"email": "adle@aether.dev", "password": "strong-password-123"},
+        json={"username": "adle", "password": "strong-password-123"},
     )
     headers = {"Authorization": f"Bearer {login_res.json()['data']['access_token']}"}
 

@@ -13,7 +13,7 @@ from app.services.admin_bootstrap import bootstrap_admin
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if settings.AETHER_ADMIN_EMAIL or settings.AETHER_ENV.strip().lower() == "production":
+    if settings.AETHER_ADMIN_USERNAME or settings.AETHER_ENV.strip().lower() == "production":
         async with AsyncSessionLocal.begin() as session:
             await bootstrap_admin(session, settings)
     yield

@@ -144,7 +144,7 @@ async def registration_options(
         rp_id=rp_id,
         rp_name="Aether",
         user_id=user.id.bytes,
-        user_name=user.email,
+        user_name=user.username,
         timeout=90_000,
         authenticator_selection=AuthenticatorSelectionCriteria(
             authenticator_attachment=AuthenticatorAttachment.PLATFORM,

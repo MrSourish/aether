@@ -135,7 +135,7 @@ Start [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-ins
 Copy-Item .env.example .env
 ```
 
-Open `.env` and replace `AETHER_SECRET_KEY` and `POSTGRES_PASSWORD` with unique values. Use a long URL-safe database password so it can be used in the connection URL. For a fresh database, set `AETHER_ADMIN_EMAIL` and `AETHER_ADMIN_PASSWORD` using the [administrator setup](docs/DEPLOYMENT.md#first-administrator). Build the containers and wait for PostgreSQL and the API to come up.
+Open `.env` and replace `AETHER_SECRET_KEY` and `POSTGRES_PASSWORD` with unique values. Use a long URL-safe database password so it can be used in the connection URL. For a fresh database, set `AETHER_ADMIN_USERNAME` and `AETHER_ADMIN_PASSWORD` using the [administrator setup](docs/DEPLOYMENT.md#first-administrator). Build the containers and wait for PostgreSQL and the API to come up.
 
 ```powershell
 docker compose up --build -d --wait
@@ -176,7 +176,7 @@ npm install
 npm run dev
 ```
 
-For a direct backend run, configure `backend/.env` using `backend/.env.example`, point it to a running PostgreSQL database, and set up Gemini or a running Ollama instance if needed. Set `AETHER_ADMIN_EMAIL` and `AETHER_ADMIN_PASSWORD` in `backend/.env` to create the first administrator on startup.
+For a direct backend run, configure `backend/.env` using `backend/.env.example`, point it to a running PostgreSQL database, and set up Gemini or a running Ollama instance if needed. Set `AETHER_ADMIN_USERNAME` and `AETHER_ADMIN_PASSWORD` in `backend/.env` to create the first administrator on startup.
 
 Open the Vite frontend at `http://localhost:5173`. Passkey enrollment and sign-in must use the same frontend origin. Set `AETHER_PASSKEY_ORIGIN` and `AETHER_ALLOWED_ORIGINS` for a separately deployed HTTPS frontend.
 

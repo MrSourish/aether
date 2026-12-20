@@ -114,13 +114,13 @@ async def test_wake_voice_uses_the_signed_in_accounts_enrollment(
 
 
 async def account(client: AetherTestClient) -> dict[str, str]:
-    email = f"{uuid4().hex[:12]}@example.com"
+    username = f"{uuid4().hex[:12]}"
     password = "temporary-test-password"
     registered = await client.seed_user(
-        json={"email": email, "password": password, "full_name": "Test User"},
+        json={"username": username, "password": password, "full_name": "Test User"},
     )
     assert registered.is_active
-    login = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    login = await client.post("/api/v1/auth/login", json={"username": username, "password": password})
     return {"Authorization": f"Bearer {login.json()['data']['access_token']}"}
 
 

@@ -6,21 +6,21 @@ from app.core.security import hash_password
 from app.models.entities import User
 
 
-async def _create_user_and_login(client: AsyncClient, session: AsyncSession, email: str, password: str, role: str) -> str:
+async def _create_user_and_login(client: AsyncClient, session: AsyncSession, username: str, password: str, role: str) -> str:
     session.add(User(
-        email=email, hashed_password=hash_password(password), full_name=email.split("@")[0],
+        username=username, hashed_password=hash_password(password), full_name=username,
         role=role, is_active=True,
     ))
     await session.flush()
-    resp = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    resp = await client.post("/api/v1/auth/login", json={"username": username, "password": password})
     assert resp.status_code == 200
     return resp.json()["data"]["access_token"]
 
 
 @pytest.mark.asyncio
 async def test_platform_features_end_to_end(client: AsyncClient, db_session: AsyncSession) -> None:
-    admin_token = await _create_user_and_login(client, db_session, "admin_e2e@example.com", "AdminPass123!", role="admin")
-    user_token = await _create_user_and_login(client, db_session, "user_e2e@example.com", "UserPass123!", role="user")
+    admin_token = await _create_user_and_login(client, db_session, "admin_e2e", "AdminPass123!", role="admin")
+    user_token = await _create_user_and_login(client, db_session, "user_e2e", "UserPass123!", role="user")
 
     admin_hdr = {"Authorization": f"Bearer {admin_token}"}
     user_hdr = {"Authorization": f"Bearer {user_token}"}
@@ -28,7 +28,7 @@ async def test_platform_features_end_to_end(client: AsyncClient, db_session: Asy
     # 1. Non-admin cannot create users
     r_forbidden = await client.post(
         "/api/v1/admin/users",
-        json={"email": "x@aether.local", "password": "Password123!", "full_name": "X", "role": "user"},
+        json={"username": "new-user", "password": "Password123!", "full_name": "X", "role": "user"},
         headers=user_hdr,
     )
     assert r_forbidden.status_code == 403
@@ -66,7 +66,7 @@ async def test_platform_features_end_to_end(client: AsyncClient, db_session: Asy
     assert r_bio.status_code == 410
     r_bio_login = await client.post(
         "/api/v1/auth/biometrics/login",
-        json={"email": "user_e2e@example.com", "biometric_type": "face", "credential_token": "face-vec-99887766"},
+        json={"email": "user_e2e", "biometric_type": "face", "credential_token": "face-vec-99887766"},
     )
     assert r_bio_login.status_code == 410
 

@@ -11,7 +11,7 @@ from app.core.config import settings
 
 async def login(client: AetherTestClient) -> dict[str, str]:
     credentials = {
-        "email": f"{uuid4().hex[:12]}@example.com",
+        "username": f"{uuid4().hex[:12]}",
         "password": "operations-test-password",
     }
     registered = await client.seed_user(

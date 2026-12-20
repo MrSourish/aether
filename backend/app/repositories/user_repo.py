@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.entities import User, UserSession
@@ -13,13 +13,8 @@ class UserRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def get_by_email(self, email: str) -> User | None:
-        result = await self.session.execute(select(User).where(User.email == email))
-        exact = result.scalar_one_or_none()
-        if exact:
-            return exact
-        matches = (await self.session.scalars(select(User).where(func.lower(User.email) == email.lower()).limit(2))).all()
-        return matches[0] if len(matches) == 1 else None
+    async def get_by_username(self, username: str) -> User | None:
+        return await self.session.scalar(select(User).where(User.username == username.lower()))
 
     async def get_by_id(self, user_id: UUID) -> User | None:
         result = await self.session.execute(select(User).where(User.id == user_id))
@@ -28,13 +23,13 @@ class UserRepository:
     async def create_user(
         self,
         *,
-        email: str,
+        username: str,
         hashed_password: str,
         full_name: str,
         role: str = "user",
     ) -> User:
         user = User(
-            email=email,
+            username=username.lower(),
             hashed_password=hashed_password,
             full_name=full_name,
             role=role,
