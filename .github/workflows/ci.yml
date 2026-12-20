@@ -65,7 +65,10 @@ jobs:
                   return json.load(response)['data']
 
           with urlopen(origin, timeout=10) as response:
-              assert b'<title>' in response.read()
+              assert response.headers.get('X-Robots-Tag') == 'noindex, nofollow'
+              assert b'<meta name="robots" content="noindex, nofollow"' in response.read()
+          with urlopen(origin + '/robots.txt', timeout=10) as response:
+              assert response.read().splitlines() == [b'User-agent: *', b'Disallow:']
           assert request('/health')['database'] == 'connected'
           secrets = dict(line.split('=', 1) for line in Path('.env').read_text().splitlines() if line.startswith('AETHER_ADMIN_'))
           account = {'username': secrets['AETHER_ADMIN_USERNAME'], 'password': secrets['AETHER_ADMIN_PASSWORD']}

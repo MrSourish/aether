@@ -22,6 +22,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
         elapsed_ms = (time.perf_counter() - start) * 1000
         response.headers["X-Request-ID"] = request_id
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
         logger.info(
             "%s %s -> %d (%.1fms) [%s]",
             request.method,

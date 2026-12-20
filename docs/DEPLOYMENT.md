@@ -19,6 +19,8 @@ The Compose install uses three persistent volumes.
 - **Backend**: Built from `backend/Dockerfile`, exposes port `8000`, healthcheck at `GET /api/v1/health`.
 - **Frontend**: Built from `frontend/Dockerfile` (multi-stage Node build -> Nginx), exposes port `80`, receives `VITE_API_BASE_URL` at build time.
 
+Both services send `X-Robots-Tag: noindex, nofollow`. The frontend also includes a `robots` meta tag. Keep the frontend crawlable so search engines can read the directive and remove any previously indexed URLs. Restrict access at the network or proxy layer if Aether must be private. [Google Search indexing guidance](https://developers.google.com/search/docs/crawling-indexing/block-indexing)
+
 ## First administrator
 
 Set `AETHER_ADMIN_USERNAME` and `AETHER_ADMIN_PASSWORD` in the backend environment before deploying a fresh database. In Easypanel, use **aether-api → Environment**. Choose an unused username of 3 to 48 letters, numbers, periods, underscores, or hyphens that starts with a letter or number. Use a unique password of at least 15 characters and at most 72 UTF-8 bytes. In production, set a unique random `AETHER_SECRET_KEY` of at least 32 bytes and `AETHER_DEBUG=false`.
