@@ -1,10 +1,9 @@
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 
 
-async def _auth_headers(client: AsyncClient) -> dict[str, str]:
-    await client.post(
-        "/api/v1/auth/register",
+async def _auth_headers(client: AetherTestClient) -> dict[str, str]:
+    await client.seed_user(
         json={
             "email": "intel@aether.dev",
             "password": "strong-password-123",
@@ -20,7 +19,7 @@ async def _auth_headers(client: AsyncClient) -> dict[str, str]:
 
 
 @pytest.mark.asyncio
-async def test_intelligence_crud_history_and_verification(client: AsyncClient) -> None:
+async def test_intelligence_crud_history_and_verification(client: AetherTestClient) -> None:
     headers = await _auth_headers(client)
 
     # Create
@@ -72,7 +71,7 @@ async def test_intelligence_crud_history_and_verification(client: AsyncClient) -
 
 
 @pytest.mark.asyncio
-async def test_extraction_contradiction_and_analytics(client: AsyncClient) -> None:
+async def test_extraction_contradiction_and_analytics(client: AetherTestClient) -> None:
     headers = await _auth_headers(client)
 
     # Extract initial preference

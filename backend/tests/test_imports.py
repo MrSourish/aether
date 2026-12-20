@@ -3,12 +3,11 @@ import json
 
 import pytest
 from docx import Document as DocxDocument
-from httpx import AsyncClient
+from conftest import AetherTestClient
 
 
-async def _auth_headers(client: AsyncClient) -> dict[str, str]:
-    await client.post(
-        "/api/v1/auth/register",
+async def _auth_headers(client: AetherTestClient) -> dict[str, str]:
+    await client.seed_user(
         json={"email": "imp@aether.dev", "password": "strong-password-123", "full_name": "Import Owner"},
     )
     login_res = await client.post(
@@ -27,7 +26,7 @@ def _make_docx_bytes(text: str) -> bytes:
 
 
 @pytest.mark.asyncio
-async def test_import_txt_csv_chatgpt_and_docx(client: AsyncClient) -> None:
+async def test_import_txt_csv_chatgpt_and_docx(client: AetherTestClient) -> None:
     headers = await _auth_headers(client)
 
     # 1. TXT

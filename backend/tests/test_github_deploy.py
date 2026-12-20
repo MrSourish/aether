@@ -1,11 +1,10 @@
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 
 
 @pytest.mark.asyncio
-async def test_github_deployment_and_backup_workflow(client: AsyncClient) -> None:
-    await client.post(
-        "/api/v1/auth/register",
+async def test_github_deployment_and_backup_workflow(client: AetherTestClient) -> None:
+    await client.seed_user(
         json={"email": "ops@aether.dev", "password": "strong-password-123", "full_name": "Ops Owner"},
     )
     login_res = await client.post(

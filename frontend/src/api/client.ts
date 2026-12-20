@@ -67,13 +67,6 @@ class AetherApiClient {
     });
   }
 
-  register(email: string, password: string, full_name: string) {
-    return this.request("/auth/register", {
-      method: "POST",
-      body: JSON.stringify({ email, password, full_name }),
-    });
-  }
-
   listIntelligence(category?: string, q?: string) {
     const params = new URLSearchParams();
     if (category) params.set("category", category);

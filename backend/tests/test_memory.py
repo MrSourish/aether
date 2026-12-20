@@ -1,10 +1,9 @@
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 
 
-async def _auth_headers(client: AsyncClient) -> dict[str, str]:
-    await client.post(
-        "/api/v1/auth/register",
+async def _auth_headers(client: AetherTestClient) -> dict[str, str]:
+    await client.seed_user(
         json={
             "email": "mem@aether.dev",
             "password": "strong-password-123",
@@ -20,7 +19,7 @@ async def _auth_headers(client: AsyncClient) -> dict[str, str]:
 
 
 @pytest.mark.asyncio
-async def test_memory_capture_retrieve_and_manage(client: AsyncClient) -> None:
+async def test_memory_capture_retrieve_and_manage(client: AetherTestClient) -> None:
     headers = await _auth_headers(client)
 
     # Capture

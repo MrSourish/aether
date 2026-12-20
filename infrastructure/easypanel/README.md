@@ -12,6 +12,8 @@ AETHER is structured for independent service deployment in Easypanel:
    - Port: `8000`
    - Healthcheck: `/api/v1/health`
    - Persistent Volume: `/data/uploads`
+   - Persistent Volume: `/data/voice-models`
+   - Set the [first administrator](../../docs/DEPLOYMENT.md#first-administrator) in the backend environment before deploying.
 
 3. **Frontend Service**:
    - Build Context: `/frontend`

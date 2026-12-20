@@ -3,13 +3,12 @@ import json
 import zipfile
 
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 
 
 @pytest.mark.asyncio
-async def test_training_export_bundle_and_download(client: AsyncClient) -> None:
-    await client.post(
-        "/api/v1/auth/register",
+async def test_training_export_bundle_and_download(client: AetherTestClient) -> None:
+    await client.seed_user(
         json={"email": "train@aether.dev", "password": "strong-password-123", "full_name": "Train Owner"},
     )
     login_res = await client.post(

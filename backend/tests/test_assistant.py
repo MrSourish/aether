@@ -2,7 +2,8 @@ import json
 from uuid import UUID, uuid4
 
 import pytest
-from httpx import AsyncClient, Response
+from conftest import AetherTestClient
+from httpx import Response
 
 from app.ai_gateway.base import AIResponse
 from app.api.v1 import assistant, github_deploy, voice
@@ -12,7 +13,7 @@ from app.core.exceptions import AetherError
 
 @pytest.mark.asyncio
 async def test_wake_voice_uses_the_signed_in_accounts_enrollment(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    client: AetherTestClient, monkeypatch: pytest.MonkeyPatch
 ):
     speaker = await account(client)
     stranger = await account(client)
@@ -112,21 +113,20 @@ async def test_wake_voice_uses_the_signed_in_accounts_enrollment(
     assert (await utterance(speaker, b"owner")).status_code == 403
 
 
-async def account(client: AsyncClient) -> dict[str, str]:
+async def account(client: AetherTestClient) -> dict[str, str]:
     email = f"{uuid4().hex[:12]}@example.com"
     password = "temporary-test-password"
-    registered = await client.post(
-        "/api/v1/auth/register",
+    registered = await client.seed_user(
         json={"email": email, "password": password, "full_name": "Test User"},
     )
-    assert registered.status_code == 201
+    assert registered.is_active
     login = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
     return {"Authorization": f"Bearer {login.json()['data']['access_token']}"}
 
 
 @pytest.mark.asyncio
 async def test_assistant_scopes_notes_and_history(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    client: AetherTestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     alice, bob = await account(client), await account(client)
     contexts = []
@@ -206,7 +206,7 @@ async def test_assistant_scopes_notes_and_history(
 
 
 @pytest.mark.asyncio
-async def test_passkey_challenge_is_single_use_and_voice_fails_closed(client: AsyncClient) -> None:
+async def test_passkey_challenge_is_single_use_and_voice_fails_closed(client: AetherTestClient) -> None:
     options = await client.post("/api/v1/auth/passkeys/login/options")
     assert options.status_code == 200
     ceremony = options.json()["data"]
@@ -221,7 +221,7 @@ async def test_passkey_challenge_is_single_use_and_voice_fails_closed(client: As
 
 @pytest.mark.asyncio
 async def test_github_publisher_requires_the_designated_account_and_approval(
-    client: AsyncClient,
+    client: AetherTestClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     publisher, other = await account(client), await account(client)

@@ -7,28 +7,12 @@ from app.models.entities import User
 from app.schemas.auth import (
     TokenResponse,
     UserLoginRequest,
-    UserRegisterRequest,
     UserResponse,
 )
 from app.schemas.common import APIResponse, ResponseMeta
 from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-
-@router.post("/register", response_model=APIResponse[UserResponse], status_code=201)
-async def register(
-    payload: UserRegisterRequest,
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-) -> APIResponse[UserResponse]:
-    service = AuthService(db)
-    ip = request.client.host if request.client else None
-    user = await service.register(payload, ip_address=ip)
-    return APIResponse(
-        data=UserResponse.model_validate(user),
-        meta=ResponseMeta(request_id=getattr(request.state, "request_id", None)),
-    )
 
 
 @router.post("/login", response_model=APIResponse[TokenResponse])

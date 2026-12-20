@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api/client";
+import { AdminUsers } from "../components/AdminUsers";
 import { DeviceIdentity } from "../components/DeviceIdentity";
 import { HudPanel } from "../components/HudPanel";
 import { speakLocally } from "../components/speakLocally";
@@ -24,6 +25,7 @@ export function ConfigCenterView({
   const [requests, setRequests] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [canAdminister, setCanAdminister] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [preferences, setPreferences] = useState<AssistantPreferences | null>(null);
   const [voiceStatus, setVoiceStatus] = useState("");
   const [savingPreferences, setSavingPreferences] = useState(false);
@@ -37,6 +39,7 @@ export function ConfigCenterView({
     let active = true;
     api.request<{ role: string }>("/auth/me").then(({ role }) => {
       if (!active || (role !== "owner" && role !== "admin")) return;
+      setIsAdmin(role === "admin");
       setCanAdminister(true);
       load();
     }).catch(() => {});
@@ -146,6 +149,7 @@ export function ConfigCenterView({
       </HudPanel>
 
       <DeviceIdentity />
+      {isAdmin && <AdminUsers />}
 
       {canAdminister && <><HudPanel title="Natural Language System Administration (NLSA)" subtitle="Configure AETHER via natural language">
         <form onSubmit={handleCommand} className="flex gap-2">

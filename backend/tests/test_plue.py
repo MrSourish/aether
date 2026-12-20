@@ -1,11 +1,10 @@
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 
 
 @pytest.mark.asyncio
-async def test_plue_end_to_end_learning_cycle(client: AsyncClient) -> None:
-    await client.post(
-        "/api/v1/auth/register",
+async def test_plue_end_to_end_learning_cycle(client: AetherTestClient) -> None:
+    await client.seed_user(
         json={"email": "plue@aether.dev", "password": "strong-password-123", "full_name": "PLUE Owner"},
     )
     login_res = await client.post(

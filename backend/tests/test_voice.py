@@ -1,11 +1,10 @@
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 
 
 @pytest.mark.asyncio
-async def test_avie_voice_registry_upgrade_and_rollback(client: AsyncClient) -> None:
-    await client.post(
-        "/api/v1/auth/register",
+async def test_avie_voice_registry_upgrade_and_rollback(client: AetherTestClient) -> None:
+    await client.seed_user(
         json={"email": "voice@aether.dev", "password": "strong-password-123", "full_name": "Voice Owner"},
     )
     login_res = await client.post(

@@ -18,3 +18,11 @@ The Compose install uses three persistent volumes.
 
 - **Backend**: Built from `backend/Dockerfile`, exposes port `8000`, healthcheck at `GET /api/v1/health`.
 - **Frontend**: Built from `frontend/Dockerfile` (multi-stage Node build -> Nginx), exposes port `80`, receives `VITE_API_BASE_URL` at build time.
+
+## First administrator
+
+Set `AETHER_ADMIN_EMAIL` and `AETHER_ADMIN_PASSWORD` in the backend environment before deploying a fresh database. In Easypanel, use **aether-api → Environment**. Use an email that has never been registered on that database and a unique password of at least 15 characters and at most 72 UTF-8 bytes. In production, set a unique random `AETHER_SECRET_KEY` of at least 32 bytes and `AETHER_DEBUG=false`.
+
+Run `alembic upgrade head` before starting the backend. Startup creates the admin only when the database has no active administrator and stores the password as a hash. Once you verify sign-in, remove the two bootstrap values from the environment and redeploy. Changing them later does not reset an existing admin password.
+
+Sign in and open **Control → Settings and passkeys → User accounts** to create or disable regular accounts. Public signup has been removed. On upgrade, accounts with the former `owner` role become regular users and keep their data. Review the account list and disable any accounts you do not recognize. An existing account is never promoted based on its email matching the bootstrap settings.

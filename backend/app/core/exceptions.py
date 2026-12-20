@@ -58,7 +58,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             422,
             "VALIDATION_ERROR",
             "Request validation failed",
-            exc.errors(),
+            [{key: error[key] for key in ("loc", "msg", "type")} for error in exc.errors()],
             request_id,
         )
 

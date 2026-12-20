@@ -1,5 +1,5 @@
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 from pydantic import BaseModel
 
 from app.ai_gateway.base import AIProvider, AIProviderError, AIResponse, AITaskType
@@ -71,9 +71,8 @@ async def test_gateway_rejects_malformed_structured_output() -> None:
 
 
 @pytest.mark.asyncio
-async def test_ai_gateway_api_endpoints(client: AsyncClient) -> None:
-    await client.post(
-        "/api/v1/auth/register",
+async def test_ai_gateway_api_endpoints(client: AetherTestClient) -> None:
+    await client.seed_user(
         json={"email": "ai@aether.dev", "password": "strong-password-123", "full_name": "AI Owner"},
     )
     login_res = await client.post(

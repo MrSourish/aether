@@ -1,6 +1,7 @@
 from functools import lru_cache
 from uuid import UUID
-from pydantic import Field
+
+from pydantic import EmailStr, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +12,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     # Application
@@ -27,6 +29,8 @@ class Settings(BaseSettings):
     AETHER_ALLOWED_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
     AETHER_PASSKEY_ORIGIN: str = "http://localhost:5173"
     AETHER_RATE_LIMIT_PER_MINUTE: int = 60
+    AETHER_ADMIN_EMAIL: EmailStr | None = None
+    AETHER_ADMIN_PASSWORD: SecretStr | None = None
 
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://aether:aether@localhost:5432/aether"
@@ -57,6 +61,22 @@ class Settings(BaseSettings):
     AETHER_HOME_TOKEN: str = ""
     AETHER_HOME_OPERATOR_ID: UUID | None = None
     AETHER_HOME_LIGHTS: str = ""
+
+    @model_validator(mode="after")
+    def validate_security_settings(self) -> "Settings":
+        if bool(self.AETHER_ADMIN_EMAIL) != bool(self.AETHER_ADMIN_PASSWORD):
+            raise ValueError("Set both AETHER_ADMIN_EMAIL and AETHER_ADMIN_PASSWORD together.")
+        if self.AETHER_ADMIN_PASSWORD:
+            password = self.AETHER_ADMIN_PASSWORD.get_secret_value()
+            if len(password) < 15 or len(password.encode("utf-8")) > 72:
+                raise ValueError("AETHER_ADMIN_PASSWORD needs at least 15 characters and at most 72 UTF-8 bytes.")
+        if self.AETHER_ENV.strip().lower() == "production":
+            key = self.AETHER_SECRET_KEY.strip()
+            if len(key.encode("utf-8")) < 32 or key.startswith(("dev-secret-", "change-me-", "replace-with-")):
+                raise ValueError("Set a unique random AETHER_SECRET_KEY of at least 32 bytes for production.")
+            if self.AETHER_DEBUG:
+                raise ValueError("Disable AETHER_DEBUG in production.")
+        return self
 
     @property
     def allowed_origins_list(self) -> list[str]:

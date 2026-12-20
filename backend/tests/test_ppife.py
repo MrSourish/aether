@@ -1,11 +1,10 @@
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 
 
 @pytest.mark.asyncio
-async def test_ppife_end_to_end_workflows(client: AsyncClient) -> None:
-    await client.post(
-        "/api/v1/auth/register",
+async def test_ppife_end_to_end_workflows(client: AetherTestClient) -> None:
+    await client.seed_user(
         json={"email": "ppife@aether.dev", "password": "strong-password-123", "full_name": "PPIFE Owner"},
     )
     login_res = await client.post(

@@ -3,13 +3,12 @@ from io import BytesIO
 from zipfile import ZipFile
 
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 
 
 @pytest.mark.asyncio
-async def test_controlled_self_development_workflow(client: AsyncClient) -> None:
-    await client.post(
-        "/api/v1/auth/register",
+async def test_controlled_self_development_workflow(client: AetherTestClient) -> None:
+    await client.seed_user(
         json={"email": "dev@aether.dev", "password": "strong-password-123", "full_name": "Dev Owner"},
     )
     login_res = await client.post(

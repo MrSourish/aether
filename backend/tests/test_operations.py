@@ -3,27 +3,27 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 
 from app.api.v1 import operations
 from app.core.config import settings
 
 
-async def login(client: AsyncClient) -> dict[str, str]:
+async def login(client: AetherTestClient) -> dict[str, str]:
     credentials = {
         "email": f"{uuid4().hex[:12]}@example.com",
         "password": "operations-test-password",
     }
-    registered = await client.post(
-        "/api/v1/auth/register", json={**credentials, "full_name": "Test Operator"}
+    registered = await client.seed_user(
+        json={**credentials, "full_name": "Test Operator"}
     )
-    assert registered.status_code == 201
+    assert registered.is_active
     response = await client.post("/api/v1/auth/login", json=credentials)
     return {"Authorization": f"Bearer {response.json()['data']['access_token']}"}
 
 
 @pytest.mark.asyncio
-async def test_routines_advance_once_and_workspaces_are_private(client: AsyncClient) -> None:
+async def test_routines_advance_once_and_workspaces_are_private(client: AetherTestClient) -> None:
     headers, stranger = await login(client), await login(client)
     path = "/api/v1/operations/items"
     due = datetime.now(UTC) - timedelta(days=5)
@@ -60,7 +60,7 @@ async def test_routines_advance_once_and_workspaces_are_private(client: AsyncCli
 
 
 @pytest.mark.asyncio
-async def test_market_import_and_account_preferences(client: AsyncClient) -> None:
+async def test_market_import_and_account_preferences(client: AetherTestClient) -> None:
     headers, stranger = await login(client), await login(client)
     path = "/api/v1/operations/markets"
     watched = await client.post(path, headers=headers, json={"symbol": "test.bse"})
@@ -88,7 +88,7 @@ async def test_market_import_and_account_preferences(client: AsyncClient) -> Non
 
 
 @pytest.mark.asyncio
-async def test_learning_concept_requires_domain_ownership(client: AsyncClient) -> None:
+async def test_learning_concept_requires_domain_ownership(client: AetherTestClient) -> None:
     owner, stranger = await login(client), await login(client)
     domain = await client.post(
         "/api/v1/domains", headers=owner, json={"name": "Software Development"}
@@ -106,7 +106,7 @@ async def test_learning_concept_requires_domain_ownership(client: AsyncClient) -
 
 @pytest.mark.asyncio
 async def test_only_designated_account_can_set_allowlisted_light(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+    client: AetherTestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     operator, stranger = await login(client), await login(client)
     who = (await client.get("/api/v1/auth/me", headers=operator)).json()["data"]
@@ -125,7 +125,7 @@ async def test_only_designated_account_can_set_allowlisted_light(
     monkeypatch.setattr(
         operations,
         "gadget_client",
-        lambda base: AsyncClient(
+        lambda base: httpx.AsyncClient(
             base_url=base,
             transport=httpx.MockTransport(bridge),
         ),

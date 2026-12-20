@@ -1,29 +1,39 @@
 from datetime import UTC, datetime
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import delete, select
+from pydantic import BaseModel, EmailStr, Field, SecretStr, StringConstraints
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import get_current_user, require_role
 from app.core.exceptions import AetherError
 from app.core.security import create_access_token, hash_password
 from app.database.session import get_db
-from app.models.entities import User
+from app.models.entities import User, UserSession
 from app.models.platform import GuestDataRecord, GuestSession
+from app.repositories.audit_repo import AuditRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.auth import UserResponse
 from app.schemas.common import APIResponse, ResponseMeta
 
 router = APIRouter(tags=["admin-guest-biometrics"])
+AdminUser = Annotated[User, Depends(require_role("admin"))]
+Database = Annotated[AsyncSession, Depends(get_db)]
 
 
 class AdminCreateUserRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8)
-    full_name: str = Field(min_length=1, max_length=255)
-    role: str = Field(default="user", pattern="^(admin|user|owner)$")
+    password: SecretStr = Field(min_length=15, max_length=72)
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+    role: Literal["user"] = "user"
+
+
+class AdminUserStatus(BaseModel):
+    is_active: bool
 
 
 class GuestStartRequest(BaseModel):
@@ -43,17 +53,21 @@ class AdminGuestReviewRequest(BaseModel):
 async def admin_create_user(
     payload: AdminCreateUserRequest,
     request: Request,
-    _: User = Depends(require_role("admin")),
-    db: AsyncSession = Depends(get_db),
+    admin: AdminUser,
+    db: Database,
 ) -> APIResponse[UserResponse]:
     repo = UserRepository(db)
-    if await repo.get_by_email(payload.email):
+    email = payload.email.lower()
+    if await db.scalar(select(User.id).where(func.lower(User.email) == email).limit(1)):
         raise AetherError("EMAIL_EXISTS", "An account with this email already exists", status_code=409)
-    user = await repo.create_user(
-        email=payload.email,
-        hashed_password=hash_password(payload.password),
-        full_name=payload.full_name,
-        role=payload.role,
+    hashed = await run_in_threadpool(hash_password, payload.password.get_secret_value())
+    try:
+        async with db.begin_nested():
+            user = await repo.create_user(email=email, hashed_password=hashed, full_name=payload.full_name)
+    except IntegrityError as error:
+        raise AetherError("EMAIL_EXISTS", "An account with this email already exists", 409) from error
+    await AuditRepository(db).record(
+        action="auth.admin_create_user", resource_type="user", resource_id=str(user.id), actor_id=admin.id,
     )
     return APIResponse(
         data=UserResponse.model_validate(user),
@@ -64,8 +78,8 @@ async def admin_create_user(
 @router.get("/admin/users", response_model=APIResponse[list[UserResponse]])
 async def admin_list_users(
     request: Request,
-    _: User = Depends(require_role("admin")),
-    db: AsyncSession = Depends(get_db),
+    _: AdminUser,
+    db: Database,
 ) -> APIResponse[list[UserResponse]]:
     result = await db.execute(select(User).order_by(User.created_at.desc()))
     users = [UserResponse.model_validate(u) for u in result.scalars().all()]
@@ -73,6 +87,25 @@ async def admin_list_users(
         data=users,
         meta=ResponseMeta(request_id=getattr(request.state, "request_id", None)),
     )
+
+
+@router.patch("/admin/users/{user_id}", response_model=APIResponse[UserResponse])
+async def admin_update_user_status(
+    user_id: UUID, payload: AdminUserStatus, admin: AdminUser, db: Database,
+) -> APIResponse[UserResponse]:
+    user = await db.scalar(select(User).where(User.id == user_id, User.role != "admin").with_for_update())
+    if user is None:
+        raise AetherError("USER_NOT_FOUND", "Manageable user not found.", 404)
+    user.is_active = payload.is_active
+    if not user.is_active:
+        await db.execute(update(UserSession).where(
+            UserSession.user_id == user.id, UserSession.revoked_at.is_(None),
+        ).values(revoked_at=datetime.now(UTC)))
+    await AuditRepository(db).record(
+        action="auth.admin_update_user_status", resource_type="user", resource_id=str(user.id),
+        actor_id=admin.id, details={"is_active": user.is_active},
+    )
+    return APIResponse(data=UserResponse.model_validate(user))
 
 
 @router.post("/guest/start", response_model=APIResponse[dict], status_code=201)
@@ -107,11 +140,11 @@ async def add_guest_data(
     session_id: UUID,
     payload: GuestDataCreateRequest,
     request: Request,
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> APIResponse[dict]:
     gs = await db.get(GuestSession, session_id)
-    if not gs or gs.status != "active":
+    if not gs or gs.host_user_id != user.id or gs.status != "active":
         raise AetherError("GUEST_SESSION_CLOSED", "Guest session is not active", status_code=400)
     record = GuestDataRecord(
         guest_session_id=gs.id,
@@ -131,11 +164,11 @@ async def add_guest_data(
 async def close_guest_session(
     session_id: UUID,
     request: Request,
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> APIResponse[dict]:
     gs = await db.get(GuestSession, session_id)
-    if not gs:
+    if not gs or gs.host_user_id != user.id:
         raise AetherError("NOT_FOUND", "Guest session not found", status_code=404)
     gs.status = "closed_pending_admin"
     gs.closed_at = datetime.now(UTC)

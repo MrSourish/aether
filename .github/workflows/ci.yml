@@ -41,12 +41,17 @@ jobs:
       - name: Start the Compose stack
         run: |
           cp .env.example .env
+          export AETHER_ADMIN_EMAIL=compose-admin@example.com
+          export AETHER_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+          printf '%s=%s\n' AETHER_ADMIN_EMAIL "$AETHER_ADMIN_EMAIL" AETHER_ADMIN_PASSWORD "$AETHER_ADMIN_PASSWORD" >> .env
           docker compose up --build -d --wait --wait-timeout 120
       - name: Check the app and local speech over the frontend origin
         run: |
           python3 - <<'PY'
           import base64
           import json
+          from pathlib import Path
+          from urllib.error import HTTPError
           from urllib.request import Request, urlopen
 
           origin = 'http://localhost:3000'
@@ -62,9 +67,16 @@ jobs:
           with urlopen(origin, timeout=10) as response:
               assert b'<title>' in response.read()
           assert request('/health')['database'] == 'connected'
-          account = {'email': 'compose@example.com', 'password': 'temporary-compose-password'}
-          request('/auth/register', {**account, 'full_name': 'Compose test'})
+          secrets = dict(line.split('=', 1) for line in Path('.env').read_text().splitlines() if line.startswith('AETHER_ADMIN_'))
+          account = {'email': secrets['AETHER_ADMIN_EMAIL'], 'password': secrets['AETHER_ADMIN_PASSWORD']}
+          try:
+              request('/auth/register', {**account, 'full_name': 'Compose test'})
+          except HTTPError as error:
+              assert error.code == 404
+          else:
+              raise AssertionError('Public signup is available')
           token = request('/auth/login', account)['access_token']
+          assert request('/auth/me', token=token)['role'] == 'admin'
           speech = request('/voice/render', {'text': 'Aether is ready.'}, token)
           audio = base64.b64decode(speech['base64'])
           assert audio[:4] == b'RIFF' and audio[8:12] == b'WAVE' and len(audio) > 44

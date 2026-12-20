@@ -1,5 +1,5 @@
 import pytest
-from httpx import AsyncClient
+from conftest import AetherTestClient
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,7 +9,7 @@ from app.repositories.user_repo import UserRepository
 
 
 @pytest.mark.asyncio
-async def test_health_and_config(client: AsyncClient) -> None:
+async def test_health_and_config(client: AetherTestClient) -> None:
     health_res = await client.get("/api/v1/health")
     assert health_res.status_code == 200
     body = health_res.json()
@@ -39,22 +39,20 @@ async def test_database_connection_and_crud(db_session: AsyncSession) -> None:
 
 
 @pytest.mark.asyncio
-async def test_auth_lifecycle_and_permissions(client: AsyncClient) -> None:
+async def test_auth_lifecycle_and_permissions(client: AetherTestClient) -> None:
     # Unauthenticated access to protected endpoints must fail
     assert (await client.get("/api/v1/auth/me")).status_code == 401
     assert (await client.get("/api/v1/status")).status_code == 401
 
     # Register
-    reg_res = await client.post(
-        "/api/v1/auth/register",
+    reg_res = await client.seed_user(
         json={
             "email": "owner@aether.dev",
             "password": "strong-password-123",
             "full_name": "AETHER Owner",
         },
     )
-    assert reg_res.status_code == 201
-    assert reg_res.json()["data"]["email"] == "owner@aether.dev"
+    assert reg_res.email == "owner@aether.dev"
 
     # Login
     login_res = await client.post(
@@ -68,7 +66,7 @@ async def test_auth_lifecycle_and_permissions(client: AsyncClient) -> None:
     # Protected /me and /status
     me_res = await client.get("/api/v1/auth/me", headers=headers)
     assert me_res.status_code == 200
-    assert me_res.json()["data"]["role"] == "owner"
+    assert me_res.json()["data"]["role"] == "admin"
 
     status_res = await client.get("/api/v1/status", headers=headers)
     assert status_res.status_code == 200
@@ -81,7 +79,7 @@ async def test_auth_lifecycle_and_permissions(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_standardized_error_handling(client: AsyncClient) -> None:
+async def test_standardized_error_handling(client: AetherTestClient) -> None:
     res = await client.post(
         "/api/v1/auth/login",
         json={"email": "not-an-email", "password": ""},

@@ -9,6 +9,7 @@ from app.core.config import settings
 def _build_engine_kwargs() -> dict:
     kwargs: dict = {
         "echo": settings.AETHER_DEBUG,
+        "hide_parameters": True,
         "pool_pre_ping": True,
     }
     if not settings.DATABASE_URL.startswith("sqlite"):
